@@ -3,6 +3,7 @@ import { isMobileMoneyConfigured, initiateMobileMoneyCharge } from '@/lib/mobile
 import { confirmPayment, generatePaymentReference, registerPendingPayment } from '@/lib/paymentConfirmation';
 import { OrderPricingError, priceOrderFromCatalog } from '@/lib/orderPricing';
 import { isLivePaymentEnabled, paymentDisabledResponseMessage } from '@/lib/paymentAvailability';
+import { reserveStock, releaseStockReservation } from '@/lib/productStore';
 
 export async function POST(request: NextRequest) {
   if (!isLivePaymentEnabled('mobilemoney')) return NextResponse.json({ message: paymentDisabledResponseMessage('mobilemoney') }, { status: 503 });
@@ -29,6 +30,10 @@ export async function POST(request: NextRequest) {
     };
 
     if (isMobileMoneyConfigured()) {
+    const reservation = await reserveStock(reference, payload.items.map(item => ({ productId: item.productId, quantity: item.quantity })));
+    if (!reservation.success) {
+      return NextResponse.json({ message: 'Stock insuffisant ou indisponible', shortfalls: reservation.shortfalls }, { status: 409 });
+    }
       const charge = await initiateMobileMoneyCharge({
         amount: order.amount,
         currency: order.currency,
@@ -39,6 +44,7 @@ export async function POST(request: NextRequest) {
         txRef: reference,
       });
       if (charge.status !== 'pending') {
+        await releaseStockReservation(reference);
         return NextResponse.json({ message: 'Le prestataire Mobile Money a refusé la demande.' }, { status: 502 });
       }
       await registerPendingPayment(reference, 'mobilemoney', payload);

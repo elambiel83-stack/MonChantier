@@ -4,6 +4,7 @@ import { encodeInvoicePayload } from '@/lib/paymentPayloadCodec';
 import { confirmPayment, generatePaymentReference, registerPendingPayment } from '@/lib/paymentConfirmation';
 import { OrderPricingError, priceOrderFromCatalog } from '@/lib/orderPricing';
 import { isLivePaymentEnabled, paymentDisabledResponseMessage } from '@/lib/paymentAvailability';
+import { reserveStock } from '@/lib/productStore';
 
 export async function POST(request: NextRequest) {
   if (!isLivePaymentEnabled('card')) return NextResponse.json({ message: paymentDisabledResponseMessage('card') }, { status: 503 });
@@ -29,6 +30,10 @@ export async function POST(request: NextRequest) {
     };
 
     if (isStripeConfigured()) {
+      const reservation = await reserveStock(reference, payload.items.map(item => ({ productId: item.productId, quantity: item.quantity })));
+      if (!reservation.success) {
+        return NextResponse.json({ message: 'Stock insuffisant ou indisponible', shortfalls: reservation.shortfalls }, { status: 409 });
+      }
       const session = await createStripeCheckoutSession({
         amount: order.amount,
         currency: order.currency,
