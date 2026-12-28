@@ -222,9 +222,6 @@ export function reserveStock(
     store.reservations ||= {};
     store.completedReservations ||= [];
     const nowMs = now.getTime();
-    for (const [key, reservation] of Object.entries(store.reservations)) {
-      if (Date.parse(reservation.expiresAt) <= nowMs) delete store.reservations[key];
-    }
     if (store.completedReservations.includes(reference) || store.reservations[reference]) {
       return { success: true as const, expiresAt: store.reservations[reference]?.expiresAt || now.toISOString() };
     }
@@ -245,7 +242,7 @@ export function reserveStock(
         continue;
       }
       if (product.stock == null) continue;
-      const reserved = Object.values(store.reservations).flatMap(r => r.items)
+      const reserved = Object.values(store.reservations).filter(r => Date.parse(r.expiresAt) > nowMs).flatMap(r => r.items)
         .filter(i => i.productId === item.productId).reduce((sum, i) => sum + i.quantity, 0);
       const available = Math.max(0, product.stock - reserved);
       if (available < item.quantity) shortfalls.push({ productId: item.productId, requested: item.quantity, available });
@@ -267,7 +264,7 @@ export function releaseStockReservation(reference: string): Promise<void> {
 
 export type CommitStockReservationResult =
   | { success: true; alreadyCommitted?: boolean }
-  | { success: false; reason: 'missing_or_expired' | 'insufficient_stock'; shortfalls: StockShortfall[] };
+  | { success: false; reason: 'not_found' | 'expired' | 'insufficient_stock'; shortfalls: StockShortfall[] };
 
 /** Convertit une réservation en sortie de stock, une seule fois. */
 export function commitStockReservation(reference: string, now = new Date()): Promise<CommitStockReservationResult> {
@@ -276,9 +273,10 @@ export function commitStockReservation(reference: string, now = new Date()): Pro
     store.completedReservations ||= [];
     if (store.completedReservations.includes(reference)) return { success: true as const, alreadyCommitted: true };
     const reservation = store.reservations[reference];
-    if (!reservation || Date.parse(reservation.expiresAt) <= now.getTime()) {
+    if (!reservation) return { success: false as const, reason: 'not_found' as const, shortfalls: [] };
+    if (Date.parse(reservation.expiresAt) <= now.getTime()) {
       delete store.reservations[reference];
-      return { success: false as const, reason: 'missing_or_expired' as const, shortfalls: [] };
+      return { success: false as const, reason: 'expired' as const, shortfalls: [] };
     }
     const shortfalls: StockShortfall[] = [];
     for (const item of reservation.items) {
