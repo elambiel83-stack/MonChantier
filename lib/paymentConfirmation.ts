@@ -11,7 +11,7 @@ import {
   StoredInvoice,
 } from '@/lib/paymentStore';
 import { createDeliveryFromPayment } from '@/lib/deliveryStore';
-import { decrementStock } from '@/lib/productStore';
+import { commitStockReservation, decrementStock } from '@/lib/productStore';
 
 export type ConfirmPaymentPayload = {
   reference: string;
@@ -122,13 +122,20 @@ export async function confirmPayment(payload: ConfirmPaymentPayload) {
     const stockItems = items
       .filter((item) => item.productId !== undefined)
       .map((item) => ({ productId: item.productId!, quantity: item.quantity }));
-    let stockShortfall: Awaited<ReturnType<typeof decrementStock>> | null = null;
+    let stockShortfall: Array<{ productId: number; requested: number; available: number }> | undefined;
     if (stockItems.length > 0) {
-      stockShortfall = await decrementStock(stockItems);
-      if (!stockShortfall.success) {
+      const committed = await commitStockReservation(payload.reference);
+      if (committed.success) {
+        // La réservation devient une sortie de stock, de manière idempotente.
+      } else if (committed.reason === 'not_found') {
+        // Compatibilité des paiements créés avant le déploiement du système de réservation.
+        const legacy = await decrementStock(stockItems);
+        if (!legacy.success) stockShortfall = legacy.shortfalls;
+      } else {
+        stockShortfall = committed.shortfalls;
         console.error(
-          `Rupture de stock à la confirmation du paiement ${payload.reference}:`,
-          stockShortfall.shortfalls
+          `Réservation de stock expirée ou invalide après encaissement ${payload.reference}:`,
+          committed
         );
       }
     }
@@ -208,7 +215,7 @@ export async function confirmPayment(payload: ConfirmPaymentPayload) {
       success: true,
       alreadyConfirmed: false,
       invoice: invoiceResponse,
-      stockShortfall: stockShortfall && !stockShortfall.success ? stockShortfall.shortfalls : undefined,
+      stockShortfall,
     };
   } catch (error) {
     // Le paiement reste "confirming" sinon : on repasse en "pending" pour
