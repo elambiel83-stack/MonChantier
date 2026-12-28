@@ -29,12 +29,11 @@ export async function POST(request: NextRequest) {
       location,
     };
 
+    if (isStripeConfigured()) {
     const reservation = await reserveStock(reference, payload.items.map(item => ({ productId: item.productId, quantity: item.quantity })));
     if (!reservation.success) {
       return NextResponse.json({ message: 'Stock insuffisant ou indisponible', shortfalls: reservation.shortfalls }, { status: 409 });
     }
-
-    if (isStripeConfigured()) {
       const session = await createStripeCheckoutSession({
         amount: order.amount,
         currency: order.currency,
