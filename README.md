@@ -104,6 +104,19 @@ Les réponses de validation incluent un objet `invoice` avec:
 
 Chaque facture envoyée par email est jointe en PDF (`<numero_facture>.pdf`).
 
+### Réservation temporaire des stocks (checkout)
+
+Pour les produits dont le stock est suivi (stock numérique, différent de `null`), le checkout des prestataires configurés réserve les quantités pendant **15 minutes** avant de lancer le paiement.
+
+- Les réservations sont enregistrées dans le même store PostgreSQL que le catalogue et protégées par le verrou transactionnel `SELECT ... FOR UPDATE`.
+- Les quantités déjà réservées par d'autres commandes sont soustraites du stock disponible ; les lignes répétées d'un même produit sont agrégées.
+- Une réservation confirmée est convertie en décrément de stock de façon idempotente.
+- Une réservation annulée peut être libérée explicitement ; les réservations expirées ne bloquent plus les nouveaux checkouts.
+- Les produits avec `stock: null` restent en stock non suivi et ne sont pas artificiellement limités.
+- Si un prestataire confirme un paiement après expiration de la réservation, la commande conserve une anomalie `stockIssue` pour rapprochement manuel (substitution, réapprovisionnement ou remboursement). Le paiement ne doit pas être considéré comme une preuve de disponibilité du stock.
+
+La durée de 15 minutes est une règle métier MonChantier. Les durées de session et d'expiration propres à chaque prestataire doivent être vérifiées séparément : un paiement tardif peut encore être signalé par un prestataire et nécessite le traitement manuel ci-dessus.
+
 ### Webhooks provider-side (validation 100% Stripe/PayPal)
 
 Variables Stripe (`.env.local`):
