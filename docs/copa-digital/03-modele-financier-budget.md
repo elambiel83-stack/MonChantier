@@ -1,10 +1,19 @@
 # Modèle financier et budget — MonChantier
-**Budget cible de mobilisation sur 12 mois : 50 000 USD**  
+**Budget cible de mobilisation sur 12 mois : 100 000 USD (50 000 USD plateforme + 50 000 USD camion)**  
 Version budgétaire de travail — 28 décembre 2026.
 
 Ce budget est une proposition de plan d'utilisation des fonds pour développer et lancer MonChantier à Kolwezi/Lualaba. Il ne signifie pas que COPA Digital a confirmé un plafond de 50 000 USD, ni que toutes les dépenses seront éligibles. Il devra être ajusté au règlement officiel, aux devis, aux taxes applicables et aux ressources propres disponibles.
 
-## 1. Répartition globale proposée
+## Périmètre du budget révisé
+
+Le projet est structuré en deux composantes complémentaires, suivies avec des budgets, des pièces justificatives et des indicateurs distincts :
+
+- **MonChantier Digital : 50 000 USD**, pour le produit, la conformité, la cybersécurité, la commercialisation et les opérations de la plateforme.
+- **MonChantier Logistics : 50 000 USD**, enveloppe cible réservée à l'acquisition d'un camion destiné au transport de matériaux et aux livraisons.
+
+L'enveloppe camion est une hypothèse de planification et non un devis. Le type, l'état, la capacité, le prix rendu Kolwezi, les frais d'importation éventuels et l'éligibilité de l'actif au programme restent à confirmer. Les frais d'exploitation (carburant, chauffeur, assurance annuelle, entretien courant et fonds de roulement) ne sont pas inclus dans cette enveloppe et doivent faire l'objet d'un budget opérationnel distinct, financé par des ressources autorisées.
+
+
 
 | Poste | Budget USD | Part | Livrable / justification |
 |---|---:|---:|---|
@@ -18,11 +27,11 @@ Ce budget est une proposition de plan d'utilisation des fonds pour développer e
 | Équipement de travail | 3 500 | 7 % | Matériel informatique et équipements strictement nécessaires au projet |
 | Étude de marché et mesure d'impact | 2 000 | 4 % | Enquêtes, collecte des données, suivi des indicateurs et reporting |
 | Réserve pour imprévus | 5 000 | 10 % | Réserve contrôlée, utilisée uniquement sur justification et autorisation |
-| **TOTAL** | **50 000** | **100 %** | |
+| **Sous-total MonChantier Digital** | **50 000** | **50 % du total** | |\n| Acquisition camion — MonChantier Logistics | **50 000** | **50 % du total** | Camion à sélectionner sur la base de spécifications, devis comparatifs et coût total rendu Kolwezi |\n| **TOTAL GÉNÉRAL** | **100 000** | **100 %** | |
 
 ## 2. Calendrier indicatif de décaissement
 
-La réserve de 5 000 USD est conservée séparément et n'est pas préaffectée à un trimestre. Les 45 000 USD de dépenses planifiées sont répartis ainsi :
+La réserve de 5 000 USD de la composante digitale est conservée séparément et n'est pas préaffectée à un trimestre. Les 45 000 USD de dépenses digitales planifiées sont répartis ainsi. L'enveloppe camion de 50 000 USD est suivie séparément et ne doit être décaissée qu'après validation technique, commerciale, juridique et financière du véhicule.
 
 | Poste | M1–M3 USD | M4–M6 USD | M7–M9 USD | M10–M12 USD | Total USD |
 |---|---:|---:|---:|---:|---:|
@@ -37,7 +46,7 @@ La réserve de 5 000 USD est conservée séparément et n'est pas préaffectée 
 | Étude de marché et mesure d'impact | 500 | 500 | 500 | 500 | 2 000 |
 | **Dépenses planifiées** | **14 600** | **12 300** | **10 100** | **8 000** | **45 000** |
 | Réserve non affectée | — | — | — | — | **5 000** |
-| **Total enveloppe** | | | | | **50 000** |
+| **Total composante digitale** | | | | | **50 000** |\n\nL'enveloppe camion de 50 000 USD est distincte du tableau trimestriel ci-dessus. Son calendrier dépendra des devis, du mode d'acquisition (local ou importation), des formalités et de la confirmation de l'éligibilité.
 
 Les montants trimestriels sont des plafonds prévisionnels, pas des dépenses engagées. Les décaissements doivent suivre les jalons et les justificatifs acceptés par le financeur.
 
@@ -88,7 +97,7 @@ Les revenus ne doivent être comptabilisés qu'après réalisation effective des
 
 | Source | Montant | Statut |
 |---|---:|---|
-| Financement recherché total | **50 000 USD** | Objectif budgétaire proposé, non accordé |
+| Financement recherché total | **100 000 USD** | Objectif budgétaire proposé, non accordé |
 | Fonds propres fondateur | À documenter | Non renseigné |
 | Apports associés | À confirmer | Justificatifs nécessaires |
 | Chiffre d'affaires | 0 déclaré à ce jour | Aucun CA déclaré dans les informations de candidature |
@@ -127,4 +136,4 @@ Revue mensuelle : budget prévu, engagé, payé, solde, livrable obtenu, écart 
 - Ne pas double-financer une même dépense.
 - Les montants devront être validés avec les règles comptables et fiscales applicables en RDC.
 
-**Décision proposée :** retenir 50 000 USD comme besoin global de développement et de lancement sur 12 mois, sous réserve d'admissibilité et de validation des postes par le programme de financement.
+**Décision proposée :** retenir 100 000 USD comme besoin global indicatif sur 12 mois, ventilé entre 50 000 USD pour MonChantier Digital et 50 000 USD pour l'acquisition d'un camion par MonChantier Logistics. Cette demande ne présume ni du plafond, ni de l'éligibilité des actifs, ni de l'accord du programme. Vérifier ces points avant toute soumission.
