@@ -4,6 +4,7 @@ import { encodeInvoicePayload } from '@/lib/paymentPayloadCodec';
 import { confirmPayment, generatePaymentReference, registerPendingPayment } from '@/lib/paymentConfirmation';
 import { OrderPricingError, priceOrderFromCatalog } from '@/lib/orderPricing';
 import { isLivePaymentEnabled, paymentDisabledResponseMessage } from '@/lib/paymentAvailability';
+import { reserveStock, releaseStockReservation } from '@/lib/productStore';
 
 export async function POST(request: NextRequest) {
   if (!isLivePaymentEnabled('paypal')) return NextResponse.json({ message: paymentDisabledResponseMessage('paypal') }, { status: 503 });
@@ -31,6 +32,11 @@ export async function POST(request: NextRequest) {
       deliveryAddress,
       location,
     };
+
+    const reservation = await reserveStock(reference, payload.items.map(item => ({ productId: item.productId, quantity: item.quantity })));
+    if (!reservation.success) {
+      return NextResponse.json({ message: 'Stock insuffisant ou indisponible', shortfalls: reservation.shortfalls }, { status: 409 });
+    }
 
     if (isPayPalConfigured()) {
       const created = await createPayPalOrder({
