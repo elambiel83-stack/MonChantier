@@ -123,6 +123,7 @@ export async function confirmPayment(payload: ConfirmPaymentPayload) {
       .filter((item) => item.productId !== undefined)
       .map((item) => ({ productId: item.productId!, quantity: item.quantity }));
     let stockShortfall: Array<{ productId: number; requested: number; available: number }> | undefined;
+    let stockIssue: { reason: 'expired' | 'insufficient_stock'; shortfalls: Array<{ productId: number; requested: number; available: number }> } | undefined;
     if (stockItems.length > 0) {
       const committed = await commitStockReservation(payload.reference);
       if (committed.success) {
@@ -133,6 +134,7 @@ export async function confirmPayment(payload: ConfirmPaymentPayload) {
         if (!legacy.success) stockShortfall = legacy.shortfalls;
       } else {
         stockShortfall = committed.shortfalls;
+        stockIssue = { reason: committed.reason === 'expired' ? 'expired' : 'insufficient_stock', shortfalls: committed.shortfalls };
         console.error(
           `Réservation de stock expirée ou invalide après encaissement ${payload.reference}:`,
           committed
@@ -199,6 +201,7 @@ export async function confirmPayment(payload: ConfirmPaymentPayload) {
       invoice: invoiceResponse,
       fullInvoice: invoice,
       orderStatus: 'processing',
+      stockIssue,
     });
 
     if (invoice.deliveryAddress && invoice.customerEmail) {
