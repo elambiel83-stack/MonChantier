@@ -30,7 +30,13 @@ export type StoredProduct = {
   updatedAt: string;
 };
 
-type ProductStoreModel = { products: StoredProduct[]; nextId: number };
+type StockReservation = { items: Array<{ productId: number; quantity: number }>; expiresAt: string };
+type ProductStoreModel = {
+  products: StoredProduct[];
+  nextId: number;
+  reservations?: Record<string, StockReservation>;
+  completedReservations?: string[];
+};
 
 const STORE_KEY = 'product-store';
 
@@ -64,7 +70,7 @@ function buildSeedStore(): ProductStoreModel {
     updatedAt: now,
   }));
   const nextId = seeded.reduce((max, p) => Math.max(max, p.id), 0) + 1;
-  return { products: seeded, nextId };
+  return { products: seeded, nextId, reservations: {}, completedReservations: [] };
 }
 
 export async function listProducts(options?: { activeOnly?: boolean }): Promise<StoredProduct[]> {
@@ -197,5 +203,103 @@ export function restockItems(items: Array<{ productId: number; quantity: number 
       product.stock += item.quantity;
       product.updatedAt = new Date().toISOString();
     }
+  }, normalizeProductStore);
+}
+
+
+export const STOCK_RESERVATION_TTL_MS = 15 * 60 * 1000;
+export type StockReservationResult =
+  | { success: true; expiresAt: string }
+  | { success: false; shortfalls: StockShortfall[] };
+
+/** Réserve atomiquement les quantités suivies pendant 15 minutes. */
+export function reserveStock(
+  reference: string,
+  items: Array<{ productId: number; quantity: number }>,
+  now = new Date()
+): Promise<StockReservationResult> {
+  return withStore(STORE_KEY, buildSeedStore, (store) => {
+    store.reservations ||= {};
+    store.completedReservations ||= [];
+    const nowMs = now.getTime();
+    for (const [key, reservation] of Object.entries(store.reservations)) {
+      if (Date.parse(reservation.expiresAt) <= nowMs) delete store.reservations[key];
+    }
+    if (store.completedReservations.includes(reference) || store.reservations[reference]) {
+      return { success: true as const, expiresAt: store.reservations[reference]?.expiresAt || now.toISOString() };
+    }
+    const aggregated = new Map<number, number>();
+    for (const item of items) {
+      if (!Number.isSafeInteger(item.productId) || item.productId <= 0 ||
+          !Number.isSafeInteger(item.quantity) || item.quantity <= 0) {
+        return { success: false as const, shortfalls: [{ productId: item.productId, requested: item.quantity, available: 0 }] };
+      }
+      aggregated.set(item.productId, (aggregated.get(item.productId) || 0) + item.quantity);
+    }
+    const normalized = [...aggregated].map(([productId, quantity]) => ({ productId, quantity }));
+    const shortfalls: StockShortfall[] = [];
+    for (const item of normalized) {
+      const product = store.products.find((p) => p.id === item.productId);
+      if (!product || !product.active) {
+        shortfalls.push({ productId: item.productId, requested: item.quantity, available: 0 });
+        continue;
+      }
+      if (product.stock == null) continue;
+      const reserved = Object.values(store.reservations).flatMap(r => r.items)
+        .filter(i => i.productId === item.productId).reduce((sum, i) => sum + i.quantity, 0);
+      const available = Math.max(0, product.stock - reserved);
+      if (available < item.quantity) shortfalls.push({ productId: item.productId, requested: item.quantity, available });
+    }
+    if (shortfalls.length) return { success: false as const, shortfalls };
+    const expiresAt = new Date(nowMs + STOCK_RESERVATION_TTL_MS).toISOString();
+    store.reservations[reference] = { items: normalized, expiresAt };
+    return { success: true as const, expiresAt };
+  }, normalizeProductStore);
+}
+
+/** Libère une réservation non encore consommée (échec/annulation checkout). */
+export function releaseStockReservation(reference: string): Promise<void> {
+  return withStore(STORE_KEY, buildSeedStore, (store) => {
+    store.reservations ||= {};
+    delete store.reservations[reference];
+  }, normalizeProductStore);
+}
+
+export type CommitStockReservationResult =
+  | { success: true; alreadyCommitted?: boolean }
+  | { success: false; reason: 'missing_or_expired' | 'insufficient_stock'; shortfalls: StockShortfall[] };
+
+/** Convertit une réservation en sortie de stock, une seule fois. */
+export function commitStockReservation(reference: string, now = new Date()): Promise<CommitStockReservationResult> {
+  return withStore(STORE_KEY, buildSeedStore, (store) => {
+    store.reservations ||= {};
+    store.completedReservations ||= [];
+    if (store.completedReservations.includes(reference)) return { success: true as const, alreadyCommitted: true };
+    const reservation = store.reservations[reference];
+    if (!reservation || Date.parse(reservation.expiresAt) <= now.getTime()) {
+      delete store.reservations[reference];
+      return { success: false as const, reason: 'missing_or_expired' as const, shortfalls: [] };
+    }
+    const shortfalls: StockShortfall[] = [];
+    for (const item of reservation.items) {
+      const product = store.products.find(p => p.id === item.productId);
+      if (!product || !product.active) {
+        shortfalls.push({ productId: item.productId, requested: item.quantity, available: 0 });
+      } else if (product.stock != null && product.stock < item.quantity) {
+        shortfalls.push({ productId: item.productId, requested: item.quantity, available: product.stock });
+      }
+    }
+    if (shortfalls.length) return { success: false as const, reason: 'insufficient_stock' as const, shortfalls };
+    for (const item of reservation.items) {
+      const product = store.products.find(p => p.id === item.productId);
+      if (product?.stock != null) {
+        product.stock -= item.quantity;
+        product.updatedAt = now.toISOString();
+      }
+    }
+    delete store.reservations[reference];
+    store.completedReservations.push(reference);
+    if (store.completedReservations.length > 10000) store.completedReservations.splice(0, store.completedReservations.length - 10000);
+    return { success: true as const };
   }, normalizeProductStore);
 }
