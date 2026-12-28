@@ -37,6 +37,8 @@ export type StoredPaymentStatus = {
   fullInvoice?: InvoiceData;
   orderStatus?: OrderStatus;
   cancelReason?: string;
+  // Stock non sécurisé après expiration d'une réservation : suivi pour traitement manuel (substitution ou remboursement).
+  stockIssue?: { reason: 'expired' | 'insufficient_stock'; shortfalls: Array<{ productId: number; requested: number; available: number }> };
   // Charge complète nécessaire pour finaliser la confirmation une fois le
   // paiement vérifié auprès du prestataire (ex: Mobile Money, où l'appel
   // /initiate ne confirme rien lui-même — voir /api/payments/mobilemoney/check).
